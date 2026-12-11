@@ -1,0 +1,21 @@
+/*-- scss:rules --*/
+
+/* Retain lab numbering in titles and navigation */
+.chapter-number::before {
+  content: "Lab ";
+}
+
+.chapter-number::after {
+  content: ":";
+}
+
+/* Hide numbering in section headings */
+.header-section-number {
+  display: none;
+}
+
+/* Hide numbering in the right-hand table of contents */
+#TOC .header-section-number,
+#TOC .toc-section-number {
+  display: none;
+}

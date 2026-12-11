@@ -1,0 +1,191 @@
+---
+title: "Correlation and Regression"
+format: html
+editor: visual
+---
+
+# Correlation
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE, warning = FALSE, message = FALSE)
+
+library(dplyr)
+library(ggplot2)
+library(DT)
+```
+
+## Goals
+
+-   Calculate a correlation coefficient and the coefficient of determination
+-   Test hypotheses about correlation
+-   Use the rank-based correlation when normality assumptions are not met
+
+## Learning the Tools
+
+This week we will look at methods to understand the relationship between two numerical variables, using correlation and regression.
+
+To demonstrate the new *R* commands this week, we will use the penguin data set from the `palmerpenguins` package in R. These data record the measurements of different body dimensions of three species of penguins. For simplicity, we will focus just on the chinstrap penguin. Let's first load the package and subset the data to just chinstraps.
+
+```{r, echo = TRUE}
+library(palmerpenguins)
+chinstrap <- subset(penguins, species == "Chinstrap")
+```
+
+Let's look at the correlation between body mass and flipper length. We might expect the heavier the penguin, the bigger the flippers it needs. But before we go further, it is wise to plot a scatterplot to view the relationship of the two variables.
+
+```{r}
+ggplot(chinstrap, aes(x = body_mass_g, y = flipper_length_mm)) +
+  geom_point() +
+  theme_bw()
+```
+
+These data seem to have a moderately strong, positive relationship. Note: this is just an exploratory plot, we haven't made it look high quality, we're just getting a sense of what the data look like.
+
+Calculating a correlation coefficient in *R* is straightforward. The function `cor()` calculates the correlation between the two variables given as input:
+
+```{r}
+cor(chinstrap$body_mass_g, chinstrap$flipper_length_mm)
+```
+
+As we predicted from the graph, the correlation coefficient of these data is positive and fairly strong.
+
+To test a hypothesis about the correlation coefficient or to calculate its confidence interval, use `cor.test()`. It takes as input the names of vectors containing the variables of interest.
+
+```{r}
+cor.test(chinstrap$body_mass_g, chinstrap$flipper_length_mm)
+```
+
+The output gives many bits of information we might want. After, re-stating the names of the variables being used, the output gives us the test statistic *t*, degrees of freedom, and *P*-value of a test of the null hypothesis that the population correlation coefficient is zero. In this case the *P*-value is quite small, $P = 3.748 \times 10^{-9}$. After that we have the 95% confidence interval for the correlation coefficient and finally the estimate of the correlation coefficient itself.
+
+We will call this type of correlation **Product-moment correlation**. This is a more descriptive name (compared to Pearson correlation) because the mathematical form of this correlation coefficient comes from multiplying the *moments* of the data---in statistics, *moments* are any expression like this $\sum (Y_i - \bar{Y})^b$ where $b$ can be any integer. For correlation $b = 2$.
+
+### Rank-based correlation
+
+The function `cor.test()` can also calculate a rank-based correlation, if we add the option `method = "spearman"` to the command. Rank-based correlation is helpful when the data are not normally distributed and/or when the relationship between variables is not linear. This is because it looks for a correlation between the *ranks* (first biggest, second biggest, etc.) of the data values rather than the values themselves.
+
+```{r}
+cor.test(chinstrap$body_mass_g, chinstrap$flipper_length_mm, method = "spearman")
+```
+
+The output here is similar to what we described above with product-moment correlation. We call this kind of correlation rank-based because that is more descriptive.
+
+## Activities
+
+### Developing an intuition for correlation coefficients.
+
+In a web browser, open the app at http://shiney.zoology.ubc.ca/whitlock/Guessing_correlation/
+
+This app is simple, it will plot some data in a scatterplot, and you guess the correct correlation coefficient for those data. Select one of the three choices and click the little circle next to your choice. Most people find this pretty challenging at first, but that is the point—to let you develop a better intuition about what a given value of a correlation coefficient means for how strong a relationship is between two numerical variables.
+
+Keep trying new data sets (by clicking the "Simulate new data" button) until you feel like you can get it right most of the time.
+
+# Linear Regression
+
+## Learning the Tools
+
+We will use the data set from Example 2.3B in Whitlock and Schluter. These data investigate the relationship between how ornamented a father guppy is (`fatherOrnamentation`) and how attractive to females are his sons (`sonAttractiveness`). Load the data from the .csv file:
+
+```{r, echo = FALSE}
+guppy_data <- read.csv("data/chap02e3bGuppyFatherSonAttractiveness.csv")
+```
+
+```{r, eval = FALSE}
+guppy_data <- read.csv("biol220_class/students/username/data/chap02e3bGuppyFatherSonAttractiveness.csv")
+```
+
+Let's plot the data before we start.
+
+```{r}
+ggplot(guppy_data, aes(x = fatherOrnamentation, y = sonAttractiveness)) +
+  geom_point() +
+  xlab("Father's ornamentation") + 
+  ylab("Son's attractiveness") +
+  theme_bw()
+```
+
+Note that these data seem to have a moderately strong, positive relationship.
+
+### Linear regression
+
+Regression in *R* is a two-step process similar to the steps used in ANOVA. In fact, we again start by using `lm()` to fit a linear model to the data. (Both ANOVA and regression are special cases of linear models, which also can be used to generate much more complicated analyses than these.) We then give the output of `lm()` to the function `summary()` to see many useful results of the analysis.
+
+Using the `lm()` function to calculate regression is similar to the steps used for ANOVA. The first argument is a formula, in the form `response_variable ~ explanatory_variable`. In this case we want to predict son’s attractiveness from father’s ornamentation, so our formula will be `sonAttractiveness ~ fatherOrnamentation`. The second input argument is the name of the data frame with the data. We will want to assign the results to a new object with a name (we chose “`guppy_regression`”), so that we can use the results in later calculations with `summary()`.
+
+```{r}
+guppy_regression <- lm(sonAttractiveness ~ fatherOrnamentation, data = guppy_data)
+
+# Let’s look at the output of lm() in this case.
+guppy_regression
+```
+
+This tells us that the estimate of the slope of the regression line is 0.982285, and the *y*-intercept is estimated to be 0.005084. Therefore the line that is estimated to be the best fit to these data is
+
+$$\text{sonAttractiveness} = (0.982285 \times \text{fatherOrnamentation} + 0.005084.$$
+
+We can find other useful information by looking at the `summary()` of the `lm()` result:
+
+```{r}
+summary(guppy_regression)
+```
+
+We see the estimates of the slope and intercept repeated here, in the `Coefficients` table under `Estimate`. Now, we also are given the standard error and *P*-value for each of these numbers in that same table. For these data, the *P*-value for the null hypothesis that the true slope is zero is $6.78 \times 10 ^ {–5}$.
+
+Plotting this line on the scatterplot is fairly straightforward in `ggplot()`. We can use the same plot function as above, with a new layer added with “`+ geom_smooth(method = lm)`”:
+
+```{r}
+ggplot(guppy_data, aes(x = fatherOrnamentation, y = sonAttractiveness)) +
+  geom_point() +
+  xlab("Father's ornamentation") + 
+  ylab("Son's attractiveness") + 
+  geom_smooth(method = lm) +
+  theme_bw()
+```
+
+This layer adds both the best-fitting regression line and also the 95% confidence interval for the line shown in gray shading. The outer edges of the shaded area represent the confidence bands, indicating the 95% confidence intervals for the mean of the *Y*-variable (son's attractiveness) at each value of the X-variable (father's ornamentation). If you want a plot without this confidence interval, add the argument `se = FALSE` to the `geom_smooth()` function, as in `geom_smooth(method = lm, se = FALSE)`.
+
+### Residual plots
+
+To check that the assumptions of regression apply for your data set, it is can be really helpful to look at a residual plot. A residual is the difference between the actual value of the *y* variable and the predicted value based on the regression line.
+
+*R* can calculate the residuals from a model with the `residuals()` function. Simply give this function the results from the `lm()` function, such as the guppy_regression that we calculated above. A vector of all the residuals for this regression line would be calculated by
+
+```{r, eval = FALSE}
+residuals(guppy_regression)
+```
+
+To make a residual plot, we'll make a new column called `guppy_data$resid`. As you long as you're careful, the order of points in `residuals(guppy_regression)` matches the order of the original data, but it's to mess this up if you don't know what you're doing. With a residual plot, we plot the residuals of each data point as a function of the explanatory variable.
+
+```{r}
+guppy_data$resid <- residuals(guppy_regression)
+
+ggplot(guppy_data, aes(x = fatherOrnamentation, y = resid)) +
+  geom_point() +
+  geom_hline(yintercept = 0) +
+  theme_bw()
+
+```
+
+The command `+ geom_hline(yintercept = 0)` adds the horizontal line at 0 to the plot so that it is easier to see the baseline.
+
+This residual plot shows no major deviation from the assumptions of linear regression. There is no strong tendency for the variance of the residuals (indicated by the amount of scatter in the vertical dimension) to increase or decrease with increasing $x$. The residuals show no outliers or other evidence of not being normally distributed for each value of $x$.
+
+## Questions
+
+**1. Telomeres length and aging**
+
+The ends of chromosomes are called telomeres. These telomeres are shortened a bit during each cell cycle as DNA is replicated. One of their purposes is to protect more valuable DNA in the chromosome from degradation during replication. As people get older and their cells have replicated more often, their telomeres shorten. There is evidence that these shortened telomeres may play a role in aging. Telomeres can be lengthened in germ cells and stem cells by an enzyme called telomerase, but this enzyme is not active in most healthy somatic cells. (Cancer cells, on the other hand, usually express telomerase.)
+
+Given that the length of telomeres is biologically important, it becomes interesting to know whether telomere length varies between individuals and whether this variation is inherited. A set of data was collected by Nordfjäll *et al.* (2005) on the telomere length of fathers and their children; these data are in the file "telomere-inheritance.csv".
+
+a.  Create a scatter plot showing the relationship between father and offspring telomere length.
+b.  Do the data require any transformation to be bivariate normal before correlation?
+c.  What's the Pearson product-moment correlation between father and offspring telomere length? What's the null hypothesis? Do you reject or fail to reject the null hypothesis?
+
+**2. Brain-body mass allometry in mammals**
+
+Larger animals tend to have larger brains. But is the increase in brain size proportional to the increase in body size? A set of data on body and brain size of 62 mammal species was collated by Allison and Cicchetti (1976), and these data are in the data set "mammals.csv". The file contains columns giving the species name, the average body mass (in kg) and average brain size (in g) for each species.
+
+a.  Plot brain size against body size. Is the relationship linear?
+b.  Find a transformation (for either or both variables) that makes the relationship between these two variables linear.
+c.  Is there statistical evidence that brain size is correlated with body size? Assume that the species data are independent.
+d.  Use lm() function to calculate the regression. Make a residual plot using the regression fitted to the transformed variables. Do the data look like they match the assumptions of linear regression?
